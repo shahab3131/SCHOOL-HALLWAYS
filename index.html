@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SCHOOL HALLWAYS — VERSION 7.4</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Tahoma,Arial;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;top:8px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:5;pointer-events:none}
+#top>*{pointer-events:auto}
+.pill,button,select{background:#111e2cdd;color:#fff;border:1px solid #ffffff50;border-radius:11px;padding:9px;font-size:12px}
+#hint{position:fixed;top:5px;left:50%;transform:translateX(-50%);background:#101b28c9;color:#ffe4ae;padding:4px 8px;border-radius:9px;z-index:5;font-size:10px;text-align:center;width:max-content;max-width:90%;line-height:1.7;pointer-events:none}
+#joy{position:fixed;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 22px);width:var(--joy-size,124px);height:var(--joy-size,124px);border:2px solid #ffffff65;border-radius:50%;background:#ffffff20;z-index:6;touch-action:none}
+#stick{position:absolute;width:var(--stick-size,48px);height:var(--stick-size,48px);left:50%;top:50%;margin:calc(var(--stick-size,48px) / -2);border-radius:50%;background:#dce7f0d9;border:2px solid white}
+#actions{position:fixed;right:14px;bottom:22px;display:grid;grid-template-columns:repeat(2,64px);gap:8px;z-index:6}
+#actions button{height:47px;padding:5px}#interact{display:none}#mapButton{position:fixed;left:18px;bottom:164px;z-index:7;width:58px;height:48px;padding:4px;box-shadow:0 5px 18px #0008}#mapPanel{position:fixed;inset:0;z-index:25;background:#020811eF;display:none;align-items:center;justify-content:center;padding:18px}#mapPanel .mapCard{width:min(440px,94vw);background:#142536;border:1px solid #d7b66f;border-radius:18px;padding:16px;color:#fff;text-align:center}#bigMap{width:100%;height:auto;max-height:65vh;background:#091522;border-radius:12px}#cinematic{position:fixed;inset:0;z-index:22;display:none;align-items:center;justify-content:center;background:#000e;color:#ffe2a0;font-size:clamp(22px,5vw,38px);font-weight:bold;text-align:center;letter-spacing:1px}#questBar{position:fixed;top:29px;left:50%;transform:translateX(-50%);z-index:5;background:#091522dd;color:#ffe3a3;border:1px solid #ffffff33;border-radius:10px;padding:6px 10px;font-size:11px;max-width:85%;text-align:center;pointer-events:none}
+#toast{position:fixed;bottom:174px;left:50%;transform:translateX(-50%);background:#111e;color:white;padding:10px 15px;border-radius:12px;display:none;z-index:8;font-size:13px}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:18px}
+.panel{width:min(380px,95vw);background:#172635;border:1px solid #d7b66f;border-radius:20px;padding:21px;text-align:center;color:white}
+.panel h2{color:#f1ca7a}
+.panel p{line-height:2}
+.panel input{width:100%;padding:13px;background:#07111b;color:white;border:1px solid #ffffff55;border-radius:10px;font-size:16px;text-align:center}
+.panel button{margin:8px;background:#d7b66f;color:#111}
+
+#characterSelect{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#07131deF,#172b3bed);color:#fff}
+#characterSelect .choosePanel{width:min(520px,96vw);padding:22px;border:1px solid #d7b66f;border-radius:22px;background:#172635;text-align:center;box-shadow:0 18px 60px #0009}
+#characterSelect h2{color:#f1ca7a;margin:0 0 8px}
+#characterSelect p{line-height:1.8;margin:6px 0 16px}
+.characterChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.characterChoice{padding:14px 8px;border:1px solid #ffffff55;border-radius:16px;background:#23394b;color:#fff;font-size:15px}
+.characterChoice:active{transform:scale(.98)}
+.characterChoice .emoji{display:block;font-size:48px;margin-bottom:7px}
+#startGame{margin-top:16px;width:100%;padding:13px;background:#d7b66f;color:#111;font-weight:bold}
+#menuButton{font-size:22px;min-width:44px;padding:5px 10px}
+#stageLabel{position:fixed;top:96px;right:10px;z-index:5;background:#101e2bdd;color:#ffe2a0;padding:7px 11px;border-radius:10px;font-size:12px}
+#menuOverlay{position:fixed;inset:0;z-index:30;background:#020811d9;display:none;align-items:center;justify-content:center;padding:16px}
+#menuOverlay .panel{max-height:90vh;overflow:auto}
+#menuOverlay button{min-width:44%;margin:5px;padding:11px;background:#d7b66f;color:#17202a;font-weight:bold}
+#menuOverlay input,#menuOverlay select{width:100%;margin:7px 0;padding:10px;background:#07111b;color:white;border:1px solid #ffffff55;border-radius:9px}
+#bossBanner{position:fixed;top:25%;left:50%;transform:translateX(-50%);z-index:9;display:none;background:#7d1020eF;color:#fff;padding:15px 22px;border:2px solid #ffcc7a;border-radius:14px;font-weight:bold;font-size:20px}
+
+
+#miniMap{position:fixed;right:12px;top:112px;width:126px;height:126px;z-index:5;border:1px solid #f0d28a99;border-radius:14px;background:#08121dcc;box-shadow:0 8px 24px #0008}
+#inventoryBar{position:fixed;left:50%;transform:translateX(-50%);top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;color:#fff;background:#101b28e8;border:1px solid #ffffff55;border-radius:12px;padding:6px 8px;font-size:10px;display:flex;align-items:center;gap:7px;max-width:75vw;overflow-x:auto;white-space:nowrap}
+#bossHealthWrap{position:fixed;top:20%;left:18%;right:18%;height:10px;border:1px solid #fff8;border-radius:20px;background:#260a12;z-index:8;display:none;overflow:hidden}
+#bossHealth{height:100%;width:100%;background:linear-gradient(90deg,#ff3c57,#ffbd68);transition:width .2s}
+#damageFlash{position:fixed;inset:0;pointer-events:none;z-index:7;background:#ff102020;opacity:0;transition:opacity .12s}
+#menuOverlay .panel button{cursor:pointer}
+@media(max-width:600px){#miniMap{width:96px;height:96px;top:142px}#inventoryBar{max-width:72vw}}
+#orientationNotice{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#07111bf2;color:#fff;text-align:center;padding:28px;font-size:20px;line-height:2}
+#multiPanel{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#020811ed;padding:14px;color:white}
+#multiPanel .multiCard{width:min(460px,96vw);max-height:92vh;overflow:auto;background:#172635;border:1px solid #d7b66f;border-radius:20px;padding:18px;text-align:center}
+#multiPanel input,#multiPanel textarea{width:100%;padding:11px;margin:6px 0;background:#07111b;color:white;border:1px solid #ffffff55;border-radius:10px;font-size:15px}
+#multiPanel button{margin:5px;background:#d7b66f;color:#111;padding:10px 13px}
+#multiStatus{font-size:12px;line-height:1.8;color:#ffd98b}
+#multiChat{height:100px;overflow:auto;background:#08131e;border-radius:10px;text-align:right;padding:8px;font-size:12px}
+
+
+body:not(.game-active) #top,body:not(.game-active) #hint,body:not(.game-active) #joy,body:not(.game-active) #actions,body:not(.game-active) #mapButton,body:not(.game-active) #stageLabel,body:not(.game-active) #questBar,body:not(.game-active) #inventoryBar,body:not(.game-active) #miniMap,body:not(.game-active) #bossBanner,body:not(.game-active) #bossHealthWrap{display:none!important}
+#startScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:stretch;justify-content:space-between;padding:clamp(14px,3vw,38px);background:linear-gradient(90deg,rgba(3,10,17,.22) 0%,rgba(3,10,17,.38) 46%,rgba(3,10,17,.92) 67%,rgba(3,10,17,.97) 100%);color:#fff}
+.startShowcase{align-self:center;max-width:55%;text-align:left;direction:ltr;text-shadow:0 5px 25px #000;font-weight:bold;animation:showcaseFloat 4s ease-in-out infinite}
+.startShowcase h1{font-size:clamp(28px,5vw,64px);letter-spacing:2px;margin:0;color:#f2d18b}
+.startShowcase p{font-size:clamp(12px,1.8vw,18px);color:#e4edf4;line-height:1.8}
+.startPanel{align-self:center;width:min(340px,42vw);min-width:250px;background:linear-gradient(145deg,#152b3aee,#07131df2);border:1px solid #d7b66f;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 22px 70px #000b;text-align:right;direction:rtl;backdrop-filter:blur(12px)}
+.startPanel h2{margin:0 0 5px;color:#f2d18b;font-size:25px}.startPanel .sub{color:#c5d3df;font-size:12px;margin:0 0 18px}
+.startPanel button{display:block;width:100%;margin:9px 0;padding:13px 14px;text-align:right;font-size:15px;background:linear-gradient(100deg,#d9b96f,#f0d99c);color:#17212b;border:0;font-weight:bold;border-radius:12px}
+.startPanel button:disabled{opacity:.3;filter:grayscale(1)}
+#startSettings{display:none;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff33;font-size:12px}#startSettings label{display:block;margin-top:8px;color:#e8d5a5}#startSettings input{width:100%}
+.startCredits{margin-top:16px;padding-top:10px;border-top:1px solid #d7b66f66;color:#d9e2ea;font-size:11px;line-height:2;text-align:center}
+.startCredits strong{color:#f2d18b;font-weight:bold}
+#characterSelect{display:none}
+#characterSelect .choosePanel{text-align:right;direction:rtl}
+#characterSelect .characterChoices{direction:rtl}
+#cinematic{background:transparent;pointer-events:none;z-index:45;isolation:isolate}
+#cinematic:before,#cinematic:after{content:"";position:absolute;left:0;width:100%;height:0;background:#000;z-index:0;transition:height .28s ease}
+#cinematic:before{top:0}#cinematic:after{bottom:0}body.cinematic-active #cinematic:before,body.cinematic-active #cinematic:after{height:12vh}#cinematic{z-index:46}#cinematic:not(:empty){font-size:clamp(16px,3vw,28px)}
+body.cinematic-active #top,body.cinematic-active #hint,body.cinematic-active #joy,body.cinematic-active #actions,body.cinematic-active #mapButton,body.cinematic-active #stageLabel,body.cinematic-active #questBar,body.cinematic-active #inventoryBar,body.cinematic-active #miniMap{opacity:0;pointer-events:none}
+#hotbarSlots{display:flex;gap:4px;align-items:center}
+.hotSlot{min-width:34px;height:34px;border:1px solid #ffffff66;border-radius:7px;background:#26394bdd;color:#fff;font-size:10px;padding:3px;display:flex;align-items:center;justify-content:center;position:relative}
+.hotSlot small{position:absolute;bottom:1px;right:3px;font-size:8px;color:#ffe09a}
+.hotSlot button{border:0;background:transparent;color:white;padding:0;font-size:9px}
+#joy{transform:translateZ(0);touch-action:none}
+@keyframes showcaseFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:650px){#startScreen{padding:12px;background:linear-gradient(90deg,rgba(3,10,17,.18),rgba(3,10,17,.55) 38%,rgba(3,10,17,.96) 58%)}.startShowcase{max-width:38%;align-self:flex-end;margin-bottom:10vh}.startShowcase p{display:none}.startPanel{width:58%;min-width:0;padding:16px}.startPanel h2{font-size:20px}.startPanel button{font-size:13px;padding:11px}}
+
+
+.startShowcase{max-width:58%;}
+.startShowcase .startCredits{direction:rtl;text-align:left;margin-top:clamp(16px,3vh,30px);font-size:clamp(15px,2.1vw,25px);line-height:2.05;color:#fff0c8;text-shadow:0 3px 15px #000;font-weight:600;}
+.startShowcase .startCredits strong{color:#f2d18b;font-weight:900;}
+@media(max-width:650px){.startShowcase{max-width:48%;align-self:center;margin-bottom:0}.startShowcase .startCredits{font-size:clamp(12px,2.7vw,17px);line-height:1.9;margin-top:14px}.startShowcase h1{font-size:clamp(23px,6vw,36px)}}
+
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="startScreen">
+ <div class="startShowcase"><h1>SCHOOL<br>HALLWAYS</h1><p>THE SCHOOL IS FULL OF SECRETS<br>Explore • Solve • Survive</p><div class="startCredits"><div>طراح: <strong>مهدی شکارچی</strong></div><div>ساخت و تولید: <strong>سید شهاب‌الدین ابوطالبی</strong></div></div></div>
+ <div class="startPanel"><h2>راهروهای مدرسه</h2><p class="sub">ماجراجویی از همین‌جا شروع می‌شود</p>
+  <button id="continueGame" disabled>ادامهٔ بازی</button><button id="newGame">بازی جدید</button><button id="startSettingsBtn">تنظیمات</button>
+  <div id="startSettings"><label>کیفیت گرافیک</label><select id="startQuality"><option value="low">اقتصادی</option><option value="high" selected>بالا</option><option value="ultra">فوق‌العاده</option></select><label>حساسیت دوربین</label><input id="startSensitivity" type="range" min="2" max="14" value="6"><button id="closeStartSettings">بستن تنظیمات</button></div>
+ </div>
+</div>
+
+<canvas id="miniMap" width="180" height="180" title="برای نقشهٔ بزرگ بزن"></canvas><div id="orientationNotice">برای تجربهٔ بهتر، گوشی را افقی نگه دار.<br>اگر چرخش خودکار فعال نیست، چرخش صفحه را از تنظیمات گوشی روشن کن.</div><div id="questBar">هدف: نزدیک کتابخانه شو و معما را حل کن</div><div id="cinematic">ورود به مرحله بعد…</div><div id="mapPanel"><div class="mapCard"><h2>نقشهٔ اتاق</h2><canvas id="bigMap" width="500" height="500"></canvas><button id="closeMap">بازگشت به بازی</button></div></div>
+<div id="inventoryBar"><span>🎒</span><span id="gearName" style="display:none">کوله‌پشتی</span><div id="hotbarSlots"><span class="hotSlot">خالی</span><span class="hotSlot">خالی</span><span class="hotSlot">خالی</span><span class="hotSlot">خالی</span></div><span>⭐ <b id="coins">۰</b></span></div>
+<div id="bossHealthWrap"><div id="bossHealth"></div></div>
+<div id="damageFlash"></div>
+
+
+<div id="characterSelect">
+ <div class="choosePanel">
+  <h2>شخصیتت را انتخاب کن</h2>
+  <p>با کدام دانش‌آموز می‌خواهی راهروهای مدرسه را کشف کنی؟</p>
+  <div class="characterChoices">
+   <button class="characterChoice" id="chooseBoy"><span class="emoji">🧒🏻</span>پسر</button>
+   <button class="characterChoice" id="chooseGirl"><span class="emoji">👧🏻</span>دختر</button>
+  </div>
+  <p id="chosenCharacter">شخصیت انتخاب‌شده: پسر</p>
+  <button id="startGame">شروع بازی</button>
+ </div>
+</div>
+
+<div id="stageLabel">مرحله ۱ از ۱۳۱۳</div><div id="bossBanner">⚠️ باس فایت!</div>
+<div id="top">
+ <div class="pill">❤️ <span id="hearts">♥♥♥♥♥♥♥♥♥♥</span> | وسایل: <span id="items">۰/۳</span></div>
+ <div>
+  <button id="menuButton" aria-label="منو">☰</button><select id="quality"><option value="low">اقتصادی</option><option value="high" selected>بالا</option><option value="ultra">فوق‌العاده</option></select>
+  <button id="camera">سوم‌شخص</button>
+ </div>
+</div>
+<div id="hint">با جوی‌استیک حرکت کن؛ سمت راست صفحه را بکش تا دوربین بچرخد.</div>
+<div id="joy"><div id="stick"></div></div>
+<div id="actions">
+ <button id="flash">🔦 چراغ‌قوه</button><button id="interact">تعامل</button><button id="run">دویدن</button><button id="jump">پرش</button>
+</div>
+<button id="mapButton">🗺 نقشه</button>
+<div id="toast"></div>
+<div id="menuOverlay"><div class="panel">
+ <h2>منوی بازی</h2><p>راهروهای مدرسه</p>
+ <button id="resumeGame">ادامه بازی</button><button id="exitGame">خروج از بازی</button>
+ <button id="openSettings">تنظیمات</button><button id="openHelp">راهنما</button><button id="openCustomize">شخصی‌سازی صحنه</button><button id="openMulti">👥 چندنفره</button>
+ <div id="menuDetails"></div>
+</div></div>
+<div id="multiPanel"><div class="multiCard"><h2>بازی چندنفره</h2><p>اول یک نام برای خودت انتخاب کن.</p><input id="playerNick" maxlength="18" placeholder="نام بازیکن"><button id="nearMode">📶 چندنفره نزدیک (بلوتوث)</button><button id="onlineMode">🌐 چندنفره از راه دور (وای‌فای/اینترنت)</button><div id="multiStatus">در این نسخه، صفحهٔ آماده‌سازی چندنفره و نام بازیکن وجود دارد؛ اتصال واقعی به زیرساخت شبکه نیاز دارد.</div><hr><h3>چت بازی</h3><div id="multiChat">چت پس از اتصال بازیکنان فعال می‌شود.</div><input id="chatInput" placeholder="پیام متنی" disabled><button id="sendChat" disabled>ارسال پیام</button><button id="voiceChat" disabled>🎙 چت صوتی</button><br><button id="closeMulti">بازگشت</button></div></div>
+<div id="modal"><div class="panel">
+ <h2>پرسش ریاضی ششم</h2>
+ <p>برای نمایش پرسش، به شیء معما نزدیک شو و تعامل را بزن.</p>
+ <input id="answer" placeholder="پاسخت را بنویس">
+ <button id="submit">ثبت پاسخ</button><button id="close">بستن</button>
+</div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9eacba);
+scene.fog=new THREE.FogExp2(0x9eacba,.012);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,120);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.getElementById("game").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdceaff,0x3a3028,1.65));
+const sun=new THREE.DirectionalLight(0xffe2b8,2);
+sun.position.set(-8,14,7);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-22;sun.shadow.camera.right=22;
+sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;
+scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0x9bbce8,.4);
+fillLight.position.set(8,7,-12);scene.add(fillLight);
+
+function makeTexture(draw,w=512,h=512,rx=1,ry=1){
+ const c=document.createElement("canvas");c.width=w;c.height=h;
+ const ctx=c.getContext("2d");draw(ctx,w,h);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+ t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const floorTexture=makeTexture((c,w,h)=>{
+ c.fillStyle="#777c7e";c.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){
+  c.fillStyle=(x+y)%256?"#85898a":"#717779";c.fillRect(x+2,y+2,124,124);
+  c.strokeStyle="#4d5558";c.lineWidth=3;c.strokeRect(x+1,y+1,126,126);
+ }
+},512,512,3,12);
+const wallTexture=makeTexture((c,w,h)=>{
+ c.fillStyle="#c9c5ba";c.fillRect(0,0,w,h);
+ for(let i=0;i<4000;i++){const v=Math.random()*35;c.fillStyle=`rgba(${v},${v},${v},.15)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+ c.fillStyle="#aaa79e";c.fillRect(0,390,w,122);
+},512,512,4,2);
+const woodTexture=makeTexture((c,w,h)=>{
+ c.fillStyle="#76543a";c.fillRect(0,0,w,h);
+ for(let i=0;i<90;i++){c.strokeStyle="rgba(40,20,10,.3)";c.lineWidth=2+Math.random()*4;c.beginPath();const y=Math.random()*h;c.moveTo(0,y);c.bezierCurveTo(w*.3,y-15,w*.7,y+20,w,y);c.stroke()}
+});
+const floorMat=new THREE.MeshStandardMaterial({map:floorTexture,roughness:.8});
+const wallMat=new THREE.MeshStandardMaterial({map:wallTexture,roughness:.9});
+const woodMat=new THREE.MeshStandardMaterial({map:woodTexture,roughness:.65});
+const metalMat=new THREE.MeshStandardMaterial({color:0x59636b,metalness:.65,roughness:.38});
+const trimMat=new THREE.MeshStandardMaterial({color:0xece6d8});
+let world=new THREE.Group();scene.add(world);
+function box(w,h,d,x,y,z,material){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+}
+
+// راهروی مدرسه
+box(12,.25,38,0,-.16,-1,floorMat);
+box(12,.22,38,0,4.2,-1,wallMat);
+box(.28,4.4,38,-6,2,-1,wallMat);
+box(.28,4.4,38,6,2,-1,wallMat);
+box(12,4.4,.28,0,2,18,wallMat);
+box(12,4.4,.28,0,2,-20,wallMat);
+box(.34,.28,37.5,-5.82,.15,-1,trimMat);
+box(.34,.28,37.5,5.82,.15,-1,trimMat);
+
+function locker(x,z){
+ box(.88,2.55,.72,x,1.27,z,metalMat);
+ box(.72,2.38,.035,x,1.28,z-.38,new THREE.MeshStandardMaterial({color:0x75818a,metalness:.65,roughness:.4}));
+ box(.04,.18,.025,x+.27,1.3,z-.405,trimMat);
+}
+for(let z=-16;z<16;z+=1.05){locker(-5.15,z);locker(5.15,z+.45)}
+
+function door(x,z,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;world.add(g);
+ const frame=new THREE.Mesh(new THREE.BoxGeometry(1.75,3.25,.18),trimMat);frame.position.y=1.62;g.add(frame);
+ const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.52,3.02,.12),woodMat);leaf.position.set(0,1.55,.11);leaf.castShadow=true;g.add(leaf);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc9a65e,metalness:.8,roughness:.2}));
+ knob.position.set(.58,1.5,.22);g.add(knob);
+}
+door(-5.78,-5);door(5.78,-11,Math.PI);door(-5.78,6);door(5.78,2,Math.PI);
+
+const glass=new THREE.MeshPhysicalMaterial({color:0x9fc9df,roughness:.15,metalness:.05,transparent:true,opacity:.42,transmission:.2});
+for(let z=-16;z<15;z+=5){
+ box(.12,1.5,3.05,5.55,2.68,z,trimMat);
+ box(.08,1.35,2.85,5.46,2.68,z,glass);
+ box(.12,.08,3.05,5.43,2.68,z,metalMat);
+}
+for(let z=-17;z<17;z+=4.5){
+ box(1.7,.08,.72,0,4.02,z,metalMat);
+ box(1.48,.035,.52,0,3.96,z,new THREE.MeshStandardMaterial({color:0xffe8bb,emissive:0xffd18a,emissiveIntensity:1.2}));
+ const light=new THREE.PointLight(0xffd9a6,18,9);light.position.set(0,3.65,z);world.add(light);
+}
+function desk(x,z){
+ box(1.35,.12,.78,x,.95,z,woodMat);
+ for(const dx of [-.56,.56])for(const dz of [-.29,.29]){
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.92,10),metalMat);leg.position.set(x+dx,.46,z+dz);scene.add(leg);
+ }
+ box(.92,.12,.72,x,.48,z+1.05,woodMat);
+}
+desk(-2.8,-8);desk(2.8,-8);desk(-2.8,-1);desk(2.8,-1);desk(-2.8,7);desk(2.8,7);
+
+// قفسه کتابخانه
+box(4.8,2.6,.65,0,1.3,-17.5,woodMat);
+for(let y=.45;y<2.5;y+=.65)box(4.55,.08,.72,0,y,-17.05,trimMat);
+for(let x=-2;x<=2;x+=.28){
+ const book=box(.2,.45,.48,x,.7,-17.05,new THREE.MeshStandardMaterial({color:[0x8b3935,0x344f68,0x9c7840,0x47634f][Math.floor(Math.random()*4)]}));
+ book.rotation.z=(Math.random()-.5)*.08;
+}
+box(2.35,3.5,.22,0,1.75,-19.55,trimMat);
+let exitDoor=box(2.05,3.2,.12,0,1.6,-19.38,new THREE.MeshStandardMaterial({color:0x542f31,roughness:.6}));
+let exitLamp=new THREE.PointLight(0xff453b,4,4);exitLamp.position.set(0,3.2,-19);world.add(exitLamp);
+
+// مدل سه‌بعدی دانش‌آموزان؛ اجزای حجمی و مفصل‌های متحرک
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,13);
+let characterRig=null;
+const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+function part(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){
+ const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function limb(parent,material,r1,r2,length){const g=new THREE.Group();parent.add(g);part(g,new THREE.CapsuleGeometry(r1,length,5,10),material,0,-length*.42,0);return g;}
+function makeCharacter(kind){
+ while(player.children.length)player.remove(player.children[0]);
+ const girl=kind==='girl';
+ const skin=mat(0xf2bd98),skinShadow=mat(0xd99470),hair=mat(girl?0x56301f:0x38251d),hairLight=mat(girl?0x75432b:0x563522);
+ const hoodie=mat(girl?0xe94f9b:0x1765c5),hoodieDark=mat(girl?0xb92f73:0x10458f),shirt=mat(0xf4f2ed),jeans=mat(0x315a91),jeansLight=mat(0x4776aa),shoe=mat(girl?0xf4a2c8:0x244f9c),sole=mat(0xf6f4ef),black=mat(0x171b24),white=mat(0xffffff),iris=mat(0x3b2118),bag=mat(girl?0xe879ae:0x172c4b),bagTrim=mat(girl?0xffc5df:0x55718d);
+ const root=new THREE.Group();player.add(root);
+ // پاها با مفصل ران و زانو
+ const hips=new THREE.Group();hips.position.y=.91;root.add(hips);
+ const legs=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.205,0,0);hips.add(hip);
+  part(hip,new THREE.CapsuleGeometry(.135,.43,5,12),jeans,0,-.28,0);
+  part(hip,new THREE.SphereGeometry(.137,16,12),jeans,0,-.48,0);
+  const knee=new THREE.Group();knee.position.y=-.52;hip.add(knee);
+  part(knee,new THREE.CapsuleGeometry(.105,.39,5,12),jeansLight,0,-.26,0);
+  part(knee,new THREE.BoxGeometry(.22,.12,.24),jeans,0,-.43,0);
+  const foot=new THREE.Group();foot.position.set(0,-.52,.075);knee.add(foot);
+  part(foot,new THREE.BoxGeometry(.27,.13,.43),sole,0,-.045,.09);
+  part(foot,new THREE.BoxGeometry(.255,.18,.38),shoe,0,.025,.09);
+  part(foot,new THREE.BoxGeometry(.17,.035,.18),white,0,.12,.12);
+  for(let i=0;i<3;i++)part(foot,new THREE.BoxGeometry(.12,.018,.018),white,0,.13,.02+i*.055);
+  legs.push({hip,knee,foot});
+ }
+ // تنه و هودی
+ const torso=new THREE.Group();torso.position.y=1.28;root.add(torso);
+ part(torso,new THREE.CapsuleGeometry(.36,.55,7,16),hoodie,0,.13,0,1,1,.72);
+ part(torso,new THREE.BoxGeometry(.48,.64,.045),shirt,0,.08,.258);
+ part(torso,new THREE.CylinderGeometry(.115,.12,.12,16),skin,0,.57,0);
+ // جیب جلوی هودی و زیپ/بندها
+ part(torso,new THREE.BoxGeometry(.43,.18,.045),hoodieDark,0,-.08,.265);
+ part(torso,new THREE.BoxGeometry(.018,.54,.018),girl?hoodieDark:mat(0x9bc9ff),0,.13,.29);
+ for(const x of [-.12,.12]){part(torso,new THREE.CylinderGeometry(.012,.012,.24,8),white,x,.34,.29);}
+ // کوله پشتی روی پشت
+ part(torso,new THREE.BoxGeometry(.49,.58,.22),bag,0,.12,-.31);
+ part(torso,new THREE.BoxGeometry(.4,.22,.035),bagTrim,0,-.02,-.435);
+ part(torso,new THREE.BoxGeometry(.16,.1,.035),bag,0,-.02,-.46);
+ for(const x of [-.25,.25])part(torso,new THREE.CapsuleGeometry(.045,.48,4,8),bagTrim,x,.13,-.17);
+ if(girl)part(torso,new THREE.CircleGeometry(.075,6),white,0,.14,-.456);
+ // آستین‌ها و بازوهای مفصلی
+ const arms=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.39,.39,0);torso.add(shoulder);
+  part(shoulder,new THREE.CapsuleGeometry(.115,.38,5,12),hoodie,0,-.22,0);
+  const elbow=new THREE.Group();elbow.position.y=-.43;shoulder.add(elbow);
+  part(elbow,new THREE.CapsuleGeometry(.085,.32,5,12),hoodieDark,0,-.18,0);
+  const hand=new THREE.Group();hand.position.y=-.38;elbow.add(hand);
+  part(hand,new THREE.SphereGeometry(.105,14,12),skin,0,-.02,.015);
+  for(let f=0;f<4;f++)part(hand,new THREE.CapsuleGeometry(.022,.09,3,6),skin,-.065+f*.043,-.105,.025);
+  arms.push({shoulder,elbow,hand});
+ }
+ // سر و گردن
+ const head=new THREE.Group();head.position.set(0,2.12,.015);root.add(head);
+ part(head,new THREE.SphereGeometry(.34,28,22),skin,0,0,0, .91,1.08,.9);
+ // گوش‌ها
+ for(const x of [-.31,.31])part(head,new THREE.SphereGeometry(.075,12,10),skin,x,-.02,0);
+ // موهای حجمی
+ part(head,new THREE.SphereGeometry(.345,24,18),hair,0,.17,-.045,1.02,.72,1.0);
+ if(girl){
+  part(head,new THREE.SphereGeometry(.18,18,14),hair,0,.34,-.06,1.12,.85,1.1);
+  const pony=part(head,new THREE.SphereGeometry(.19,18,14),hair,.22,.22,-.23,.8,1.35,.85);pony.rotation.z=-.35;
+  part(head,new THREE.TorusGeometry(.105,.035,8,18),girl?mat(0xff72b5):hairLight,.22,.34,-.22,1,1,1);
+ }else{
+  for(let i=0;i<7;i++){let a=-1.15+i*.38;part(head,new THREE.SphereGeometry(.12,12,10),hair,Math.sin(a)*.27,.28+Math.cos(a)*.09,.015,.9,1,.9)}
+ }
+ // چتری مو
+ for(let i=0;i<5;i++)part(head,new THREE.SphereGeometry(.105,12,10),hairLight,-.2+i*.1,.22+Math.sin(i*.8)*.035,.22,.9,.8,.7);
+ // صورت رو به +Z
+ part(head,new THREE.SphereGeometry(.052,12,10),white,-.12,.015,.286,1,1,.55);
+ part(head,new THREE.SphereGeometry(.052,12,10),white,.12,.015,.286,1,1,.55);
+ part(head,new THREE.SphereGeometry(.027,10,8),iris,-.12,.012,.315,1,1,.55);
+ part(head,new THREE.SphereGeometry(.027,10,8),iris,.12,.012,.315,1,1,.55);
+ part(head,new THREE.SphereGeometry(.012,8,8),black,-.12,.012,.33);
+ part(head,new THREE.SphereGeometry(.012,8,8),black,.12,.012,.33);
+ part(head,new THREE.SphereGeometry(.027,10,8),skinShadow,0,-.105,.30,.8,.7,.55);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,16,Math.PI),mat(0x9b5148));smile.position.set(0,-.17,.29);smile.rotation.z=Math.PI;head.add(smile);
+ characterRig={torso,head,arms,legs,colors:{skin,hair,hairLight,hoodie,hoodieDark,shirt,jeans,jeansLight,shoe,sole,bag,bagTrim,iris}};
+ try{const saved=JSON.parse(localStorage.getItem('schoolCharacterColors')||'{}');for(const [key,value] of Object.entries(saved)){if(characterRig.colors[key])characterRig.colors[key].color.set(value)}}catch(e){}
+ player.userData.characterKind=kind;
+}
+makeCharacter('boy');
+document.getElementById('chooseBoy').onclick=()=>{makeCharacter('boy');localStorage.setItem('schoolLastCharacter','boy');document.getElementById('chosenCharacter').textContent='شخصیت انتخاب‌شده: پسر'};
+document.getElementById('chooseGirl').onclick=()=>{makeCharacter('girl');localStorage.setItem('schoolLastCharacter','girl');document.getElementById('chosenCharacter').textContent='شخصیت انتخاب‌شده: دختر'};
+async function requestLandscape(){
+ const notice=document.getElementById('orientationNotice');
+ try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}
+ try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}
+ setTimeout(()=>{notice.style.display=(innerHeight>innerWidth)?'flex':'none'},350);
+}
+function checkOrientation(){document.getElementById('orientationNotice').style.display=(innerHeight>innerWidth)?'flex':'none'}
+window.addEventListener('resize',checkOrientation);window.addEventListener('orientationchange',checkOrientation);
+function enterGameplay(){document.getElementById('characterSelect').style.display='none';document.getElementById('startScreen').style.display='none';document.body.classList.add('game-active');yaw=player.rotation.y+Math.PI;pitch=0;cameraReturn=false;requestLandscape();hint('با جوی‌استیک حرکت کن؛ برای چرخاندن دوربین سمت راست را بکش.');saveProgress();updateHotbar();}
+document.getElementById('startGame').onclick=()=>{localStorage.setItem('schoolLastCharacter',player.userData.characterKind||'boy');enterGameplay();};
+
+// نور چراغ‌قوه
+const flashlight=new THREE.SpotLight(0xffe5bb,0,18,Math.PI/7,.45,1.4);
+scene.add(flashlight);
+const flashlightTarget=new THREE.Object3D();scene.add(flashlightTarget);flashlight.target=flashlightTarget;
+
+let flashlightOn=false,thirdPerson=true,solved=false;
+let joy={x:0,y:0},running=false,vertical=0,onGround=true;
+let yaw=player.rotation.y+Math.PI,pitch=0,walkTime=0,cameraReturn=false,cameraReturnAt=0;
+const puzzlePos=new THREE.Vector3(-4.5,0,-8);
+const colliders=[];
+function collider(x,z,w,d){colliders.push({x,z,w,d})}
+collider(-5.9,0,.4,38);collider(5.9,0,.4,38);
+for(let z=-16;z<16;z+=1.05){collider(-5.15,z,.9,.75);collider(5.15,z+.45,.9,.75)}
+for(const [x,z] of [[-2.8,-8],[2.8,-8],[-2.8,-1],[2.8,-1],[-2.8,7],[2.8,7]])collider(x,z+.25,1.4,.9);
+function collides(x,z){return colliders.some(c=>Math.abs(x-c.x)<c.w/2+.34&&Math.abs(z-c.z)<c.d/2+.34)}
+
+// صداهای تولیدشده داخل مرورگر، بدون نیاز به فایل خارجی
+let audioCtx=null;
+function sound(type){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  const now=audioCtx.currentTime;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  if(type==="pickup"){osc.type="sine";osc.frequency.setValueAtTime(660,now);osc.frequency.exponentialRampToValueAtTime(990,now+.12);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.13,now+.02);gain.gain.exponentialRampToValueAtTime(.0001,now+.22);osc.start(now);osc.stop(now+.23)}
+  else if(type==="step"){osc.type="triangle";osc.frequency.setValueAtTime(85+Math.random()*25,now);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+.07);osc.start(now);osc.stop(now+.08)}
+  else if(type==="solve"){osc.type="sine";osc.frequency.setValueAtTime(520,now);osc.frequency.setValueAtTime(660,now+.12);osc.frequency.setValueAtTime(880,now+.24);gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.14,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.48);osc.start(now);osc.stop(now+.5)}
+ }catch(e){}
+}
+
+const pickups=[];
+function pickup(x,z,color,label){
+ const g=new THREE.Group();g.position.set(x,1.25,z);scene.add(g);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.18,.045,8,18),new THREE.MeshStandardMaterial({color,metalness:.5,emissive:color,emissiveIntensity:.2}));g.add(ring);
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:0xffedb5,emissive:0xffd06a,emissiveIntensity:.7}));orb.position.y=.18;g.add(orb);
+ pickups.push({g,label,taken:false,baseY:1.25});
+}
+pickup(-2.8,-8,0xffd16a,"یادداشت کلاس");
+pickup(2.8,-1,0x75d6ff,"کلید کوچک");
+pickup(-2.8,7,0x91e6a2,"نشان مدرسه");
+
+let itemCount=0;
+function updateHotbar(){
+ const el=document.getElementById('hotbarSlots');if(!el)return;el.innerHTML='';
+ for(let i=0;i<4;i++){const slot=document.createElement('div');slot.className='hotSlot';if(collectedInventory[i]){const name=document.createElement('span');name.textContent=collectedInventory[i].length>8?collectedInventory[i].slice(0,8)+'…':collectedInventory[i];slot.appendChild(name);const drop=document.createElement('button');drop.textContent='↓ انداختن';drop.title='انداختن وسیله';drop.onclick=()=>dropInventoryItem(i);slot.appendChild(drop)}else slot.textContent='خالی';el.appendChild(slot)}
+}
+function dropInventoryItem(index){
+ const label=collectedInventory.splice(index,1)[0];if(!label)return;
+ const g=new THREE.Group();g.position.set(player.position.x+.45,1.1,player.position.z+.25);
+ const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),new THREE.MeshStandardMaterial({color:0xffd16a,metalness:.35,emissive:0x5b3508}));g.add(mesh);world.add(g);pickups.push({g,label,taken:false,baseY:1.1});itemCount=Math.max(0,itemCount-1);updateHotbar();updateHud();saveProgress();toast('وسیله روی زمین افتاد.');
+}
+function toast(s){
+ const t=document.getElementById("toast");t.textContent=s;t.style.display="block";
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display="none",2200);
+}
+function hint(s){document.getElementById("hint").textContent=s}
+document.getElementById("camera").onclick=()=>{thirdPerson=!thirdPerson;document.getElementById("camera").textContent=thirdPerson?"سوم‌شخص":"اول‌شخص"};
+document.getElementById("flash").onclick=()=>{flashlightOn=!flashlightOn;flashlight.intensity=flashlightOn?95:0;toast(flashlightOn?"چراغ‌قوه روشن شد":"چراغ‌قوه خاموش شد")};
+document.getElementById("run").onpointerdown=e=>{e.preventDefault();running=true};
+document.getElementById("run").onpointerup=()=>running=false;
+document.getElementById("run").onpointercancel=()=>running=false;
+document.getElementById("jump").onclick=()=>{if(onGround){vertical=5.1;onGround=false}};
+let questKey=false,cabinetOpen=false,relicTaken=false,cabinetDoor=null,questKeyObj=null,artifactObj=null,interactionMode='none';
+let missionType=0,missionProgress=0,generatorOn=false,switches=[],secretKeyObj=null,secretKeyFound=false,generatorObj=null,interactionSwitch=null;
+function setQuest(t){document.getElementById('questBar').textContent='هدف: '+t}
+
+function openPuzzle(){activeRiddle=makeUniqueRiddle(currentStage);document.querySelector('#modal h2').textContent=`ریاضی ششم — ${activeRiddle.chapter} | مرحله ${currentStage.toLocaleString('fa-IR')}`;document.querySelector('#modal p').textContent=activeRiddle.q;document.getElementById('answer').value='';document.getElementById("modal").style.display="flex";document.getElementById("answer").focus()}
+function solve(){
+ const a=document.getElementById("answer").value.trim().toLowerCase();
+ if(activeRiddle.a.some(v=>normalizeMathAnswer(a)===normalizeMathAnswer(v))){
+  solved=true;document.getElementById("modal").style.display="none";
+  exitDoor.material.color.set(0x286b48);exitLamp.color.set(0x54ff9a);exitLamp.intensity=7;
+  if(missionType===0||missionType===2){if(questKeyObj)questKeyObj.visible=true;}
+  if(missionType===0)setQuest('معما حل شد؛ کلید اتاق را در گوشه‌های پنهان پیدا کن و کمد را باز کن');
+  else if(missionType===1)setQuest('معما حل شد؛ دو نشان انرژی را در اتاق پیدا کن');
+  else if(missionType===2)setQuest('معما حل شد؛ فیوز را پیدا کن و ژنراتور را روشن کن');
+  else setQuest('معما حل شد؛ دو کلید برق مخفی را فعال کن');
+  toast('معما حل شد! مرحلهٔ بعدی مأموریت را پیدا کن.');sound("solve");saveProgress();
+ }else toast("جواب درست نیست؛ دوباره تلاش کن.");
+}
+document.getElementById("submit").onclick=solve;
+document.getElementById("close").onclick=()=>document.getElementById("modal").style.display="none";
+document.getElementById("answer").addEventListener("keydown",e=>{if(e.key==="Enter")solve()});
+document.getElementById("interact").onclick=()=>{
+ if(window.currentBoss&&player.position.distanceTo(window.currentBoss.position)<3){bossHP=Math.max(0,bossHP-34);document.getElementById('bossHealth').style.width=bossHP+'%';if(bossHP<=0){world.remove(window.currentBoss);window.currentBoss=null;bossActive=false;document.getElementById('bossBanner').style.display='none';document.getElementById('bossHealthWrap').style.display='none';toast('باس شکست خورد!');coins+=25;updateHud();saveProgress()}else toast('ضربه وارد شد! انرژی باس: '+bossHP+'٪');return}
+ if(interactionMode==='puzzle'){openPuzzle();return}
+ if(interactionMode==='secretKey'&&secretKeyObj&&!secretKeyFound){secretKeyFound=true;world.remove(secretKeyObj);secretKeyObj=null;coins+=15;updateHud();toast('🗝 کلید مخفی را پیدا کردی! ۱۵ سکه جایزه');saveProgress();return}
+ if(interactionMode==='pickup'){
+  if(questKeyObj&&!questKey){questKey=true;world.remove(questKeyObj);questKeyObj=null;if(missionType===0){toast('🗝 کلید کمد را برداشتی!');setQuest('حالا کمد قفل‌شده را باز کن')}else if(missionType===2){toast('🔋 فیوز برق را برداشتی!');setQuest('ژنراتور را پیدا کن و روشنش کن')}saveProgress();return}
+  const p=pickups.find(p=>!p.taken&&p.g.position.distanceTo(player.position)<2.15);
+  if(p){p.taken=true;itemCount++;if(collectedInventory.length<8)collectedInventory.push(p.label);updateHotbar();if(missionType===1)missionProgress++;coins+=5;updateHud();if(missionType===1)setQuest(`نشان‌های انرژی: ${missionProgress}/۲`);document.getElementById('items').textContent=itemCount+'/۳';const from=p.g.position.clone(),beg=performance.now();function collectFrame(now){const k=Math.min(1,(now-beg)/350);p.g.position.lerpVectors(from,new THREE.Vector3(player.position.x,player.position.y+1.4,player.position.z),k);p.g.scale.setScalar(1-k);if(k<1)requestAnimationFrame(collectFrame);else if(p.g.parent)p.g.parent.remove(p.g)}requestAnimationFrame(collectFrame);sound('pickup');toast(p.label+' برداشته شد');saveProgress();return}
+ }
+ if(interactionMode==='generator'&&generatorObj){if(!questKey){toast('ژنراتور بدون فیوز روشن نمی‌شود');return}generatorOn=true;generatorObj.material.emissive.set(0x2aff86);generatorObj.material.emissiveIntensity=.8;toast('ژنراتور روشن شد! مسیر خروج فعال شد');setQuest('ژنراتور روشن شد؛ به در خروج برو');saveProgress();return}
+ if(interactionMode==='switch'&&interactionSwitch){interactionSwitch.userData.on=true;interactionSwitch.material.color.set(0x54ff8a);missionProgress++;toast(`کلید برق فعال شد (${missionProgress}/۲)`);setQuest(`کلیدهای برق: ${missionProgress}/۲`);saveProgress();interactionSwitch=null;return}
+ if(interactionMode==='cabinet'){
+  if(!questKey){toast('کمد قفل است؛ اول کلید طلایی را پیدا کن');return}
+  if(!cabinetOpen){cabinetOpen=true;const from=cabinetDoor.rotation.y,to=from+1.65,st=performance.now();function openFrame(now){const k=Math.min(1,(now-st)/650);cabinetDoor.rotation.y=from+(to-from)*(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(openFrame);else{artifactObj=new THREE.Group();artifactObj.position.set(cabinetDoor.position.x,cabinetDoor.position.y+.25,cabinetDoor.position.z+.7);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd65e,metalness:.65,emissive:0x9b5c08,emissiveIntensity:.7}));artifactObj.add(gem);world.add(artifactObj);toast('کمد باز شد! وسیلهٔ اسرارآمیز را بردار');setQuest('وسیلهٔ اسرارآمیز داخل کمد را بردار');}}requestAnimationFrame(openFrame);sound('solve');return}
+ }
+ if(interactionMode==='artifact'&&artifactObj){relicTaken=true;world.remove(artifactObj);artifactObj=null;coins+=20;updateHud();setQuest('حالا در خروج را باز کن و وارد اتاق بعدی شو');toast('وسیلهٔ اسرارآمیز به دست آمد!');saveProgress();return}
+ if(interactionMode==='exit'){
+  if(!solved){toast('اول معمای اتاق را حل کن');return}
+  let ready=false;if(missionType===0)ready=questKey&&cabinetOpen&&relicTaken;else if(missionType===1)ready=missionProgress>=2;else if(missionType===2)ready=questKey&&generatorOn;else ready=missionProgress>=2;if(!ready){toast('هنوز همهٔ بخش‌های مأموریت این اتاق کامل نشده است');return}
+  cinematicNextStage();return;
+ }
+ toast('به کتابخانه، وسیله، کمد یا در نزدیک‌تر شو.');
+};
+
+// جوی‌استیک لمسی
+const joyEl=document.getElementById("joy"),stick=document.getElementById("stick");
+let joyPointer=null;
+function setJoy(e){
+ const r=joyEl.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const max=r.width*.34,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}
+ joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`;
+}
+joyEl.addEventListener("pointerdown",e=>{e.preventDefault();cameraReturn=true;joyPointer=e.pointerId;joyEl.setPointerCapture(e.pointerId);setJoy(e)});
+joyEl.addEventListener("pointermove",e=>{if(e.pointerId===joyPointer)setJoy(e)});
+function releaseJoy(e){if(e.pointerId===joyPointer){joyPointer=null;joy.x=joy.y=0;stick.style.transform="translate(0,0)";cameraReturn=true}}
+joyEl.addEventListener("pointerup",releaseJoy);joyEl.addEventListener("pointercancel",releaseJoy);
+
+// کنترل دوربین: حرکت انگشت به راست، دوربین را به راست می‌چرخاند؛ بالا و پایین نیز مستقیم است.
+const cameraPointers=new Map();
+window.addEventListener("pointerdown",e=>{
+ if(document.body.classList.contains("cinematic-active")||e.target.closest("#joy,#actions,#top,#modal,#menuOverlay,#characterSelect,#multiPanel,#mapButton,#miniMap,#mapPanel,#inventoryBar,#startScreen"))return;
+ cameraReturn=false;cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+window.addEventListener("pointermove",e=>{
+ const p=cameraPointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ yaw-=dx*(window.lookSensitivity||.0062);
+ pitch=THREE.MathUtils.clamp(pitch-dy*.0048,-.72,.55);
+});
+window.addEventListener("pointerup",e=>{if(cameraPointers.has(e.pointerId)){cameraPointers.delete(e.pointerId);cameraReturn=true;cameraReturnAt=performance.now();}});
+window.addEventListener("pointercancel",e=>{if(cameraPointers.has(e.pointerId)){cameraPointers.delete(e.pointerId);cameraReturn=true;cameraReturnAt=performance.now();}});
+
+// کیفیت گرافیک
+document.getElementById("quality").onchange=e=>{
+ const q=e.target.value;
+ if(q==="low"){renderer.setPixelRatio(Math.min(devicePixelRatio,.85));renderer.shadowMap.enabled=false}
+ else if(q==="high"){renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;sun.shadow.mapSize.set(2048,2048)}
+ else{renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.shadowMap.enabled=true;sun.shadow.mapSize.set(3072,3072)}
+ renderer.setSize(innerWidth,innerHeight);toast("کیفیت گرافیک تغییر کرد");
+};
+
+
+// سیستم مرحله‌ها: ۱۳۱۳ مرحله با چیدمان، تم و سختی افزایشیِ تولیدشده
+let currentStage=1,bossActive=false,stageTheme=0,sceneStyle='normal',stageHalfWidth=6,stageHalfDepth=19,stageExitZ=-17;
+const stageRiddles=[];
+let activeRiddle={q:'',a:[],chapter:''};
+function normalizeMathAnswer(v){let x=String(v).trim().toLowerCase().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬،\s]/g,'').replace(/٫/g,'.').replace(/÷/g,'/');if(/^[-]?\d+\/[-]?\d+$/.test(x)){let [a,b]=x.split('/').map(Number);if(b===0)return x;let gcd=(m,n)=>n?gcd(n,m%n):Math.abs(m);let g=gcd(a,b)||1;if(b<0){a=-a;b=-b}return `${a/g}/${b/g}`}if(x.includes(','))x=x.replace(/,/g,'');return x;}
+function makeUniqueRiddle(n){
+ const seed=(n*9301+49297)>>>0, rand=(m)=>((seed^(m*2654435761))>>>0), pick=(arr,m=0)=>arr[rand(m)%arr.length];
+ const fa=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+ const chapter=Math.min(6,Math.floor((n-1)*7/1313));
+ const progress=((n-1)*7/1313)-chapter;
+ const level=1+Math.floor(progress*5);
+ const int=(m,k=0)=>1+(rand(m+k)%Math.max(1,level*7+9));
+ let q='', answer='';
+ switch(chapter){
+ case 0:{
+  const kind=rand(1)%4;
+  if(kind===0){const first=int(2),step=int(3),v=first+step*4;q=`الگوی عددی را ادامه بده: ${fa(first)}، ${fa(first+step)}، ${fa(first+2*step)}، ${fa(first+3*step)}، ؟`;answer=String(v);}
+  else if(kind===1){const a=1200+rand(4)%80000, b=rand(5)%4+2;q=`عدد ${fa(a)} را ${fa(b)} برابر کن. حاصل چند می‌شود؟`;answer=String(a*b);}
+  else if(kind===2){const a=rand(6)%90+10;q=`آیا عدد ${fa(a)} بر ۳ بخش‌پذیر است؟ فقط «بله» یا «خیر» بنویس.`;answer=(a%3===0?'بله':'خیر');}
+  else {const a=int(7)+4,b=int(8)+2;q=`حاصل ${fa(a)} − ${fa(b)} با توجه به اعداد صحیح چند است؟`;answer=String(a-b);}
+  return {q,a:[answer,fa(answer)],chapter:'فصل ۱: عدد و الگوهای عددی'};
+ }
+ case 1:{
+  const a=1+rand(11)%8,b=2+rand(12)%8,c=1+rand(13)%8,d=2+rand(14)%8;
+  const kind=rand(15)%4;
+  if(kind===0){q=`حاصل جمع دو کسر ${fa(a)}/${fa(b)} و ${fa(c)}/${fa(d)} را بنویس.`;const num=a*d+c*b,den=b*d;answer=`${num}/${den}`;}
+  else if(kind===1){q=`حاصل ضرب ${fa(a)}/${fa(b)} در ${fa(c)}/${fa(d)} را به صورت کسر بنویس.`;answer=`${a*c}/${b*d}`;}
+  else if(kind===2){q=`حاصل تقسیم ${fa(a)}/${fa(b)} بر ${fa(c)}/${fa(d)} را به صورت کسر بنویس.`;answer=`${a*d}/${b*c}`;}
+  else {const den=b*d,num=a*d+c*b;q=`کدام کسر با ${fa(num)}/${fa(den)} برابر است؟ پاسخ را همان کسر بنویس.`;answer=`${num}/${den}`;}
+  return {q,a:[answer],chapter:'فصل ۲: کسر'};
+ }
+ case 2:{
+  const a=1+rand(21)%90,b=1+rand(22)%9,c=1+rand(23)%90;
+  const kind=rand(24)%4;
+  if(kind===0){q=`حاصل ${fa(a/10)} + ${fa(c/10)} را حساب کن.`;answer=String((a+c)/10);}
+  else if(kind===1){q=`حاصل ${fa(a/10)} × ${fa(b)} را به دست آور.`;answer=String((a*b)/10);}
+  else if(kind===2){const x=(a/10)*b;q=`عدد ${fa(x)} را بر ${fa(b)} تقسیم کن.`;answer=String(a/10);}
+  else {const multiple=Math.ceil(a/b)*b,x=multiple/10,y=b/10;q=`عدد ${fa(x)} را بر ${fa(y)} تقسیم کن.`;answer=String(multiple/b);}
+  return {q,a:[answer,String(answer).replace('.', '٫')],chapter:'فصل ۳: اعداد اعشاری'};
+ }
+ case 3:{
+  const kind=rand(31)%4,a=2+rand(32)%8,b=2+rand(33)%8;
+  if(kind===0){q=`نقطه‌ای با مختصات (${fa(a)}، ${fa(b)}) در کدام ربع دستگاه مختصات قرار می‌گیرد؟`;answer='اول';}
+  else if(kind===1){q=`یک شکل را ۹۰ درجه حول مرکز دوران می‌دهیم. این تبدیل چه نام دارد؟`;answer='دوران';}
+  else if(kind===2){q=`چند محور تقارن در یک مربع وجود دارد؟`;answer='۴';}
+  else {q=`نقطهٔ (${fa(a)}، ${fa(b)}) را نسبت به محور افقی قرینه کنیم. مختصات جدید را به صورت x,y بنویس.`;answer=`${a},${-b}`;}
+  return {q,a:[answer],chapter:'فصل ۴: تقارن و مختصات'};
+ }
+ case 4:{
+  const kind=rand(41)%5,a=2+rand(42)%18,b=2+rand(43)%15;
+  if(kind===0){q=`طول مستطیلی ${fa(a)} سانتی‌متر و عرض آن ${fa(b)} سانتی‌متر است. محیط آن چند سانتی‌متر است؟`;answer=String(2*(a+b));}
+  else if(kind===1){q=`مساحت مستطیلی با طول ${fa(a)} و عرض ${fa(b)} سانتی‌متر چند سانتی‌متر مربع است؟`;answer=String(a*b);}
+  else if(kind===2){q=`حجم مکعبی با ضلع ${fa(a)} سانتی‌متر چند سانتی‌متر مکعب است؟`;answer=String(a*a*a);}
+  else if(kind===3){q=`شعاع دایره ${fa(a)} سانتی‌متر است. مساحت آن را با π=۳ حساب کن.`;answer=String(3*a*a);}
+  else {q=`یک زاویه ${fa(a*5)} درجه است. متمم آن چند درجه است؟`;answer=String(90-a*5);}
+  return {q,a:[answer,fa(answer)],chapter:'فصل ۵: اندازه‌گیری'};
+ }
+ case 5:{
+  const kind=rand(51)%5,a=10+rand(52)%90,b=2+rand(53)%9;
+  if(kind===0){q=`نسبت ${fa(a)} به ${fa(a*b)} را به ساده‌ترین شکل و به صورت a:b بنویس.`;answer=`1:${b}`;}
+  else if(kind===1){q=`${fa(a)} درصدِ ${fa(b*10)} چند می‌شود؟`;answer=String(a*b/10);}
+  else if(kind===2){const price=1000*b,off=a;q=`قیمت کالایی ${fa(price)} تومان است. اگر ${fa(off)} درصد تخفیف بخورد، مقدار تخفیف چند تومان است؟`;answer=String(price*off/100);}
+  else if(kind===3){q=`اگر از ${fa(a)} بار آزمایش، ${fa(b)} بار یک رویداد رخ دهد، فراوانی نسبی آن چند درصد است؟`;answer=String(Math.round(b/a*100));}
+  else {q=`برای هر ${fa(a)} واحد از یک مقدار، ${fa(b)} واحد از مقدار دیگر داریم. اگر مقدار اول دو برابر شود، مقدار دوم چند برابر می‌شود؟`;answer='۲';}
+  return {q,a:[answer,fa(answer)],chapter:'فصل ۶: تناسب و درصد'};
+ }
+ default:{
+  const kind=rand(61)%4,a=1234+rand(62)%8765,b=1+rand(63)%9;
+  if(kind===0){q=`عدد ${fa(a)} را به نزدیک‌ترین صدگان تقریب بزن.`;answer=String(Math.round(a/100)*100);}
+  else if(kind===1){q=`عدد ${fa(a)} را به نزدیک‌ترین هزارگان تقریب بزن.`;answer=String(Math.round(a/1000)*1000);}
+  else if(kind===2){const x=a/10;q=`حاصل تقریبی ${fa(x)} × ${fa(b)} را با گرد کردن ${fa(x)} به عدد صحیح نزدیک‌تر حساب کن.`;answer=String(Math.round(x)*b);}
+  else {const x=a/100;q=`عدد ${fa(x)} را تا یک رقم اعشار تقریب بزن.`;answer=(Math.round(x*10)/10).toFixed(1);}
+  return {q,a:[answer,fa(answer)],chapter:'فصل ۷: تقریب'};
+ }
+ }
+}
+const stageThemes=[
+ {name:'مدرسه معمولی',wall:0xc9c5ba,floor:0x777c7e,fog:0x9eacba,light:0xffe2b8},
+ {name:'راهروی ترسناک',wall:0x343448,floor:0x252633,fog:0x171725,light:0x8a9cff},
+ {name:'اتاق گوگولی',wall:0xffc9df,floor:0xffe7bd,fog:0xffd9e8,light:0xffe8a8},
+ {name:'آزمایشگاه',wall:0x9bc9c5,floor:0x536d78,fog:0x9bc9c5,light:0x9effef},
+ {name:'کتابخانه اسرارآمیز',wall:0x6a503d,floor:0x46352d,fog:0x493a35,light:0xffc47b},
+ {name:'اتاق فضایی',wall:0x26345f,floor:0x101b39,fog:0x17234a,light:0x85aaff}
+];
+function stageToast(t){toast(t)}
+function updateStageLabel(){document.getElementById('stageLabel').textContent=`مرحله ${currentStage.toLocaleString('fa-IR')} از ۱۳۱۳`}
+function makeStageDecor(){
+ const theme=stageThemes[(currentStage-1)%stageThemes.length];scene.background=new THREE.Color(theme.fog);scene.fog=new THREE.FogExp2(theme.fog,.009+Math.min(currentStage,1000)*.000004);
+ // رنگ‌بندی محیط هر مرحله
+ wallMat.color.set(theme.wall);floorMat.color.set(theme.floor);
+ sun.color.set(theme.light);sun.intensity=(currentStage%6===1?2:1.35);
+ // عناصر ویژه و متفاوت در اتاق‌های مختلف
+ const accent=[0xffcc66,0x6ecbff,0xff7fb5,0x8ce6a2,0xc59cff,0xff6b6b][(currentStage-1)%6];
+ for(let i=0;i<Math.min(4+Math.floor(currentStage/4),18);i++){
+  const x=((i*7+currentStage*3)%9)-4,z=-15+((i*11+currentStage*5)%29);
+  const h=.7+((i+currentStage)%4)*.35;
+  const geo=(currentStage+i)%3===0?new THREE.ConeGeometry(.35,h,8):new THREE.BoxGeometry(.55,h,.45);
+  const obj=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:accent,roughness:.65,emissive:accent,emissiveIntensity:.06}));obj.position.set(x,h/2,z);obj.castShadow=true;world.add(obj);
+ }
+}
+
+// ساخت مرحله‌ها: هر مرحله اتاق تازه، معما، آیتم، خروج و برخوردهای مستقل دارد.
+let health=10,coins=0,gear='کوله‌پشتی',enemy=null,bossHP=100,lastDamage=0;
+const savedKey='schoolHallwaysSaveV73';
+let collectedInventory=[];
+function saveProgress(){
+ try{localStorage.setItem(savedKey,JSON.stringify({stage:currentStage,health,coins,gear,kind:player.userData.characterKind||'boy',inventory:collectedInventory,solved,questKey,cabinetOpen,relicTaken,itemCount,missionProgress,generatorOn,secretKeyFound,px:player.position.x,pz:player.position.z,yaw}));}catch(e){}
+}
+function loadProgress(){
+ try{const d=JSON.parse(localStorage.getItem(savedKey)||'null');if(d){currentStage=Math.max(1,Math.min(1313,Number(d.stage)||1));health=Math.max(1,Math.min(10,Number(d.health)||10));coins=Number(d.coins)||0;gear=d.gear||'کوله‌پشتی';collectedInventory=Array.isArray(d.inventory)?d.inventory.slice(0,8):[];solved=!!d.solved;questKey=!!d.questKey;cabinetOpen=!!d.cabinetOpen;relicTaken=!!d.relicTaken;itemCount=Number(d.itemCount)||0;missionProgress=Number(d.missionProgress)||0;generatorOn=!!d.generatorOn;secretKeyFound=!!d.secretKeyFound;if(d.kind)makeCharacter(d.kind);if(Number.isFinite(d.px))player.position.x=d.px;if(Number.isFinite(d.pz))player.position.z=d.pz;if(Number.isFinite(d.yaw))yaw=d.yaw;}}catch(e){}
+}
+function updateHud(){
+ document.getElementById('hearts').textContent='♥'.repeat(Math.max(0,health))+'♡'.repeat(10-Math.max(0,health));
+ document.getElementById('coins').textContent=coins.toLocaleString('fa-IR');
+ document.getElementById('gearName').textContent=gear;
+}
+function addStagePickup(x,z,color,label){
+ const g=new THREE.Group();g.position.set(x,1.1,z);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.22,.05,10,22),new THREE.MeshStandardMaterial({color,metalness:.55,emissive:color,emissiveIntensity:.28}));
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.14,1),new THREE.MeshStandardMaterial({color:0xffedb5,emissive:color,emissiveIntensity:.55}));
+ gem.position.y=.2;g.add(ring,gem);world.add(g);
+ pickups.push({g,label,taken:false,baseY:1.1});
+}
+function buildStageRoom(){
+ missionType=currentStage%4;switches=[];interactionSwitch=null;
+ const theme=stageThemes[(currentStage-1)%stageThemes.length];
+ const width=14+Math.min(12,Math.floor(currentStage/70)),depth=40+Math.min(38,Math.floor(currentStage/30));
+ const half=width/2,back=depth/2;stageHalfWidth=half;stageHalfDepth=back;stageExitZ=-back+1.6;
+ scene.background.set(theme.fog);scene.fog=new THREE.FogExp2(theme.fog,.008+Math.min(currentStage,1000)*.000004);
+ const wm=new THREE.MeshStandardMaterial({color:theme.wall,roughness:.88});
+ const fm=new THREE.MeshStandardMaterial({color:theme.floor,roughness:.78});
+ const accent=[0xffcc66,0x6ecbff,0xff7fb5,0x8ce6a2,0xc59cff,0xff6b6b][(currentStage-1)%6];
+ const add=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;world.add(o);return o;};
+ add(width,.3,depth,0,-.2,0,fm);add(width,.25,depth,0,4.6,0,wm);
+ add(.3,4.6,depth,-half,2.1,0,wm);add(.3,4.6,depth,half,2.1,0,wm);
+ add(width,4.6,.3,0,2.1,-back,wm);add(width,4.6,.3,0,2.1,back,wm);
+ // از مراحل جلوتر مدرسه اتاق‌های تو در تو و راهروهای داخلی پیدا می‌کند.
+ if(currentStage>=8){
+  const wallZ=back*.18,doorX=((currentStage%3)-1)*.65;
+  add(Math.max(1,half+doorX-1.15),3.9,.22,(-half+doorX-1.15)/2,1.9,wallZ,wm);
+  add(Math.max(1,half-doorX-1.15),3.9,.22,(half+doorX+1.15)/2,1.9,wallZ,wm);
+  collider((-half+doorX-1.15)/2,wallZ,Math.max(1,half+doorX-1.15),.3);collider((half+doorX+1.15)/2,wallZ,Math.max(1,half-doorX-1.15),.3);
+  add(2.5,.12,1.5,doorX,3.85,wallZ,metalMat);
+ }
+ if(currentStage>=18){
+  const sideX=-half*.48,sideZ=-back*.35;
+  add(.22,3.6,back*.42,sideX,1.8,sideZ,wm);collider(sideX,sideZ,.3,back*.42);
+  add(half*.32,3.6,.22,-half*.67,1.8,sideZ-back*.21,wm);collider(-half*.67,sideZ-back*.21,half*.32,.3);
+ }
+
+ // کف‌پوش‌های راهنما، ستون‌ها و چراغ‌های سقفی
+ for(let z=-back+4;z<back-2;z+=7){
+  add(.16,4.25,.16,-half+1,2.1,z,metalMat);add(.16,4.25,.16,half-1,2.1,z,metalMat);
+  const lamp=add(1.5,.07,.65,0,4.25,z,new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.45}));
+  const pl=new THREE.PointLight(theme.light,12,11);pl.position.set(0,3.9,z);world.add(pl);
+ }
+ const furniture=new THREE.MeshStandardMaterial({color:currentStage%2?0x76543a:0x465b72,roughness:.68});
+ colliders.length=0;
+ collider(-half+.1,0,.35,depth);collider(half-.1,0,.35,depth);
+ // میزها، کمدها، قفسه‌ها و اشیای تزئینی
+ const count=5+Math.min(13,Math.floor(currentStage/2));
+ for(let i=0;i<count;i++){
+  const x=((i*7+currentStage*3)%(width-4))-half+2;
+  const z=-back+7+((i*11+currentStage*5)%(depth-14));
+  add(1.55,.14,1.0,x,1,z,furniture);
+  for(const dx of [-.62,.62])for(const dz of [-.36,.36])add(.09,.95,.09,x+dx,.48,z+dz,metalMat);
+  collider(x,z,1.55,1);
+  if(i%3===0){add(.72,1.8,.72,x+1.35,.9,z-.5,metalMat);collider(x+1.35,z-.5,.75,.75);}
+  if(i%4===0){const geo=(currentStage+i)%3===0?new THREE.ConeGeometry(.22,.48,7):((currentStage+i)%3===1?new THREE.DodecahedronGeometry(.25):new THREE.BoxGeometry(.3,.35,.3));const prop=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:accent,metalness:.25,roughness:.4,emissive:accent,emissiveIntensity:.05}));prop.position.set(x-.3,1.25,z-.2);prop.rotation.y=i;world.add(prop);}
+ }
+ // امضای معماری منحصربه‌فرد هر شماره مرحله: طاق‌ها، ستون‌ها و پنجره‌ها با الگوی متفاوت
+ const variant=currentStage%13;for(let j=0;j<3+variant%5;j++){const x=-half+2+((j*3.17+currentStage*1.37)%(width-4));const z=-back+5+((j*7.31+currentStage*2.11)%(depth-10));const h=1.5+((j+variant)%4)*.42;const geo=(variant+j)%4===0?new THREE.CylinderGeometry(.18,.28,h,8):((variant+j)%4===1?new THREE.ConeGeometry(.42,h,5):new THREE.BoxGeometry(.48,h,.38));const deco=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:accent,roughness:.58,metalness:.18,emissive:accent,emissiveIntensity:.035}));deco.position.set(x,h/2,z);deco.castShadow=true;world.add(deco);}
+ // در خروج و نقطه معما
+ exitDoor=add(2.1,3.3,.18,0,1.65,-back+.25,new THREE.MeshStandardMaterial({color:0x542f31,roughness:.6}));
+ exitLamp=new THREE.PointLight(0xff453b,4,5);exitLamp.position.set(0,3.2,-back+1);world.add(exitLamp);
+ puzzlePos.set(0,0,-back*.12);
+ const puzzlePedestal=add(1.25,.85,.85,0,.42,-back*.12,new THREE.MeshStandardMaterial({color:0x4a5266,metalness:.45,roughness:.38}));
+ const puzzleOrb=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.8}));
+ puzzleOrb.position.set(0,1.15,-back*.12);world.add(puzzleOrb);
+ puzzleOrb.userData.spin=true;
+ collider(0,-back*.12,1.3,.9);
+ // سه وسیله ضروری برای کشف هر اتاق
+ const itemZ=[back-9,0,-back+8], itemX=[-half+2.4,half-2.4,0];
+ const colors=[0xffd16a,0x75d6ff,0x91e6a2],labels=['یادداشت رمزدار','کلید اتاق','نشان مدرسه'];
+ for(let i=0;i<3;i++)addStagePickup(itemX[i],itemZ[i],colors[i],labels[i]);
+ // آیتم زنجیره‌ای مأموریت: کلید طلایی، کمد قفل‌دار و شیء اسرارآمیز
+ questKeyObj=new THREE.Group();questKeyObj.position.set(-half+2.2,1.05,back-6);const keyMesh=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,20),new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.8,emissive:0x8b5b08,emissiveIntensity:.5}));questKeyObj.add(keyMesh);const tooth=new THREE.Mesh(new THREE.BoxGeometry(.22,.06,.08),keyMesh.material);tooth.position.set(.22,-.13,0);questKeyObj.add(tooth);world.add(questKeyObj);questKeyObj.visible=false;
+ const cabMat=new THREE.MeshStandardMaterial({color:0x6c4932,roughness:.55});const cabX=half-2.3,cabZ=-back+7;cabinetDoor=null;if(missionType===0){add(1.45,2.15,.8,cabX,1.08,cabZ,cabMat);cabinetDoor=add(1.35,2.02,.12,cabX,1.08,cabZ+.46,new THREE.MeshStandardMaterial({color:0x895d3c,roughness:.5}));cabinetDoor.userData.isCabinet=true;collider(cabX,cabZ,1.5,.9);}
+ // هر اتاق یک مأموریت متفاوت دارد؛ کلید کوچک مخفی در همهٔ اتاق‌ها باقی می‌ماند.
+ secretKeyObj=new THREE.Group();secretKeyObj.position.set(-half+1.05,1.0,-back+2.1);const skm=new THREE.MeshStandardMaterial({color:0xffdf5c,metalness:.8,emissive:0x7a5100,emissiveIntensity:.45});secretKeyObj.add(new THREE.Mesh(new THREE.TorusGeometry(.13,.035,7,16),skm));const skt=new THREE.Mesh(new THREE.BoxGeometry(.18,.045,.05),skm);skt.position.set(.14,-.1,0);secretKeyObj.add(skt);world.add(secretKeyObj);
+ if(missionType===2){generatorObj=add(1.0,1.5,.75,-half+2.2, .75, -back*.22,new THREE.MeshStandardMaterial({color:0x435d6c,metalness:.55,emissive:0x081820}));collider(-half+2.2,-back*.22,1.1,.8);}
+ if(missionType===3){for(let k=0;k<2;k++){const sx=(k===0?-1:1)*(half-1.35),sz=back*.1-k*4;const sw=add(.55,.85,.18,sx,.9,sz,new THREE.MeshStandardMaterial({color:0x9d3945,emissive:0x26080d}));sw.userData.isSwitch=true;switches.push(sw);}}
+
+
+ // درگاه مخفی در بخشی از مرحله‌ها
+ if(currentStage%4===0){
+  const secret=add(1.5,2.8,.12,half-1.1,1.4,back-5,new THREE.MeshStandardMaterial({color:0x6c3caa,emissive:0x35105e,emissiveIntensity:.5}));
+  secret.userData.secret=true;
+  const glow=new THREE.PointLight(0x9d65ff,5,5);glow.position.copy(secret.position);world.add(glow);
+ }
+ stageHalfWidth=half;stageHalfDepth=back;
+}
+function cinematicNextStage(){
+ const el=document.getElementById('cinematic');document.body.classList.add('cinematic-active');el.style.display='flex';el.textContent='در حال عبور به بخش بعدی مدرسه…';
+ const start=performance.now(),from=player.position.clone(),fromRot=player.rotation.y;player.rotation.y=Math.PI;running=false;joy.x=joy.y=0;
+ function frame(now){const k=Math.min(1,(now-start)/1550),ease=k*k*(3-2*k);player.position.x=THREE.MathUtils.lerp(from.x,0,ease);player.position.z=from.z-Math.min(3.8,Math.max(1.2,stageHalfDepth*.22))*ease;player.position.y=Math.sin(k*Math.PI)*.035;if(characterRig){characterRig.legs[0].hip.rotation.x=Math.sin(k*12)*.45;characterRig.legs[1].hip.rotation.x=-Math.sin(k*12)*.45;characterRig.arms[0].shoulder.rotation.x=-.25;characterRig.arms[1].shoulder.rotation.x=.25;}if(k<1)requestAnimationFrame(frame);else{player.position.y=0;player.rotation.y=fromRot;nextStage();el.textContent=`مرحله ${currentStage}`;setTimeout(()=>{el.style.display='none';document.body.classList.remove('cinematic-active');cameraReturn=true},650)}}requestAnimationFrame(frame);
+}
+function nextStage(){
+ if(currentStage>=1313){toast('تبریک! هر ۱۳۱۳ مرحله را تمام کردی!');return;}
+ currentStage++;itemCount=0;solved=false;bossActive=false;questKey=false;cabinetOpen=false;relicTaken=false;missionProgress=0;generatorOn=false;secretKeyFound=false;health=Math.min(10,health+1);
+ if(window.currentBoss){world.remove(window.currentBoss);window.currentBoss=null;}
+ if(enemy){world.remove(enemy);enemy=null;}artifactObj=null;generatorObj=null;interactionSwitch=null;
+ for(const p of pickups){if(p.g.parent)p.g.parent.remove(p.g);}
+ pickups.length=0;while(world.children.length)world.remove(world.children[0]);
+ buildStageRoom();
+ player.position.set(0,0,stageHalfDepth-3);player.rotation.set(0,0,0);yaw=Math.PI;pitch=0;
+ document.getElementById('items').textContent='۰/۳';
+ const isBoss=(currentStage%7===0)||(currentStage>10&&Math.random()<.12);
+ if(isBoss){
+  bossActive=true;bossHP=100;
+  const boss=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,2),new THREE.MeshStandardMaterial({color:0x9c2445,roughness:.32,metalness:.25,emissive:0x4b0715}));
+  boss.position.set(0,1.35,-stageHalfDepth+9);boss.castShadow=true;world.add(boss);boss.userData.hits=0;boss.userData.maxHP=100;
+  window.currentBoss=boss;document.getElementById('bossBanner').style.display='block';document.getElementById('bossHealthWrap').style.display='block';
+  setTimeout(()=>document.getElementById('bossBanner').style.display='none',3000);toast('باس فایت! از حمله جاخالی بده و با تعامل ضربه بزن.');
+ }else{
+  window.currentBoss=null;document.getElementById('bossHealthWrap').style.display='none';
+ }
+ // دشمن تعقیب‌کننده در مرحله‌های خاص
+ if(currentStage%5===0&&!isBoss){
+  enemy=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,5,10),new THREE.MeshStandardMaterial({color:0x29364b,roughness:.5,emissive:0x190d28}));
+  enemy.position.set(-stageHalfWidth+2,1,0);world.add(enemy);enemy.userData.speed=1.5+Math.min(2,currentStage*.01);
+ }
+ makeStageDecor();updateStageLabel();updateHud();saveProgress();
+ setQuest(missionType===0?'معما را حل کن، کلید کمد را پیدا کن و شیء داخل کمد را بردار':missionType===1?'معما را حل کن و دو نشان انرژی جمع کن':missionType===2?'معما را حل کن، فیوز را پیدا کن و ژنراتور را روشن کن':'معما را حل کن و دو کلید برق مخفی را فعال کن');hint(`مرحله ${currentStage}: ${stageThemes[(currentStage-1)%stageThemes.length].name} — اتاق‌های داخلی و مسیرهای مخفی را بگرد.`);
+}
+// منوی سه‌خطی، راهنما، تنظیمات و شخصی‌سازی
+const menu=document.getElementById('menuOverlay'),details=document.getElementById('menuDetails');
+const startScreen=document.getElementById('startScreen'),characterSelect=document.getElementById('characterSelect');
+document.getElementById('newGame').onclick=()=>{localStorage.removeItem(savedKey);localStorage.removeItem('schoolCharacterColors');sessionStorage.setItem('schoolNewGamePending','1');location.reload()};
+document.getElementById('continueGame').onclick=()=>{const raw=localStorage.getItem(savedKey);if(!raw)return;try{const d=JSON.parse(raw);if(d.kind)makeCharacter(d.kind)}catch(e){}enterGameplay()};
+document.getElementById('startSettingsBtn').onclick=()=>{const el=document.getElementById('startSettings');el.style.display=el.style.display==='block'?'none':'block'};
+document.getElementById('closeStartSettings').onclick=()=>document.getElementById('startSettings').style.display='none';
+document.getElementById('startQuality').onchange=e=>{document.getElementById('quality').value=e.target.value;document.getElementById('quality').dispatchEvent(new Event('change'))};
+document.getElementById('startSensitivity').oninput=e=>{window.lookSensitivity=Number(e.target.value)/1000};
+
+document.getElementById('menuButton').onclick=()=>{menu.style.display='flex';};
+document.getElementById('openMulti').onclick=()=>{document.getElementById('multiPanel').style.display='flex';document.getElementById('playerNick').value=localStorage.getItem('schoolPlayerNick')||'';};
+document.getElementById('closeMulti').onclick=()=>document.getElementById('multiPanel').style.display='none';
+document.getElementById('playerNick').addEventListener('change',e=>localStorage.setItem('schoolPlayerNick',e.target.value.trim().slice(0,18)));
+function multiplayerExplain(mode){const nick=document.getElementById('playerNick').value.trim();if(!nick){toast('اول یک نام برای بازیکن انتخاب کن');document.getElementById('playerNick').focus();return}localStorage.setItem('schoolPlayerNick',nick);const status=document.getElementById('multiStatus');status.textContent=mode==='near'?'نام بازیکن ثبت شد: '+nick+' — اتصال مستقیم بلوتوثی از داخل مرورگرهای معمول اندروید پشتیبانی قابل اتکایی ندارد. برای این حالت به برنامهٔ نصب‌شدنی و سرویس ارتباطی نیاز داریم.':'نام بازیکن ثبت شد: '+nick+' — بازی آنلاین با وای‌فای به سرور هماهنگ‌کننده و WebRTC نیاز دارد. این فایل HTML به‌تنهایی سرور ندارد؛ پس اتصال واقعی هنوز فعال نیست.';}
+document.getElementById('nearMode').onclick=()=>multiplayerExplain('near');document.getElementById('onlineMode').onclick=()=>multiplayerExplain('online');
+
+document.getElementById('mapButton').onclick=()=>{document.getElementById('mapPanel').style.display='flex';drawBigMap()};document.getElementById('miniMap').onclick=()=>{document.getElementById('mapPanel').style.display='flex';drawBigMap()};document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').style.display='none';
+document.getElementById('resumeGame').onclick=()=>{menu.style.display='none'};
+document.getElementById('exitGame').onclick=()=>{saveProgress();menu.style.display='none';document.body.classList.remove('game-active');document.getElementById('startScreen').style.display='flex';toast('بازی ذخیره شد؛ به منوی اصلی برگشتی.')};
+document.getElementById('openHelp').onclick=()=>{details.innerHTML='<h3>راهنمای بازی</h3><p>جوی‌استیک برای حرکت، دکمه دویدن برای سرعت بیشتر، پرش برای عبور از موانع و تعامل برای حل معماها و شکست باس است. در هر مرحله اتاق تازه‌ای را بگرد و راه خروج را پیدا کن.</p>'};
+document.getElementById('openSettings').onclick=()=>{details.innerHTML='<h3>تنظیمات</h3><label>حساسیت دوربین</label><input id="sens" type="range" min="2" max="14" value="6"><label>روشنایی</label><input id="bright" type="range" min="5" max="20" value="11"><label>سرعت حرکت</label><input id="speedSetting" type="range" min="4" max="15" value="9"><button id="saveSettings">اعمال تنظیمات</button>';document.getElementById('saveSettings').onclick=()=>{window.lookSensitivity=Number(document.getElementById('sens').value)/1000;renderer.toneMappingExposure=Number(document.getElementById('bright').value)/10;window.playerSpeed=Number(document.getElementById('speedSetting').value);toast('تنظیمات ذخیره شد')};};
+document.getElementById('openCustomize').onclick=()=>{
+ const colors=characterRig?.colors||{};const val=k=>colors[k]?('#'+colors[k].color.getHexString()):'#ffffff';
+ details.innerHTML='<h3>شخصی‌سازی کامل</h3><p>رنگ لباس، مو، پوست و کوله‌پشتی را تغییر بده.</p>'+[['hoodie','رنگ لباس'],['hoodieDark','رنگ جزئیات لباس'],['shirt','رنگ پیراهن'],['jeans','رنگ شلوار'],['jeansLight','رنگ بخش‌های روشن شلوار'],['shoe','رنگ کفش'],['sole','رنگ زیره کفش'],['hair','رنگ مو'],['hairLight','رنگ بخش روشن مو'],['skin','رنگ پوست'],['bag','رنگ کوله‌پشتی'],['bagTrim','رنگ حاشیه کوله‌پشتی'],['iris','رنگ چشم']].map(([k,n])=>`<label>${n}</label><input type="color" data-color="${k}" value="${val(k)}">`).join('')+'<hr><label>اندازه جوی‌استیک</label><input id="joySize" type="range" min="90" max="170" value="124"><label>اندازه دکمه‌ها</label><input id="buttonSize" type="range" min="38" max="68" value="47"><label>شفافیت کنترل‌ها</label><input id="controlOpacity" type="range" min="35" max="100" value="85"><button id="applyCustomize">اعمال تغییرات</button>';
+ details.querySelectorAll('[data-color]').forEach(inp=>inp.oninput=()=>{const k=inp.dataset.color;if(characterRig?.colors[k])characterRig.colors[k].color.set(inp.value);});
+ document.getElementById('applyCustomize').onclick=()=>{const saved={};details.querySelectorAll('[data-color]').forEach(inp=>saved[inp.dataset.color]=inp.value);localStorage.setItem('schoolCharacterColors',JSON.stringify(saved));const js=Number(document.getElementById('joySize').value);document.documentElement.style.setProperty('--joy-size',js+'px');document.documentElement.style.setProperty('--stick-size',Math.round(js*.39)+'px');const bs=Number(document.getElementById('buttonSize').value);document.querySelectorAll('#actions button').forEach(b=>b.style.height=bs+'px');const op=Number(document.getElementById('controlOpacity').value)/100;document.getElementById('joy').style.background=`rgba(255,255,255,${op*.23})`;saveProgress();toast('شخصی‌سازی ذخیره شد');};
+};
+window.lookSensitivity=.0062;window.playerSpeed=9.2;updateStageLabel();
+
+// پنل تجهیزات، ظاهر محیط و ذخیره‌سازی دستی
+const extraMenu=document.createElement('div');
+extraMenu.innerHTML='<button id="gearMenu">🎒 تجهیزات</button><button id="saveMenu">💾 ذخیره بازی</button><button id="resetMenu">شروع دوباره</button>';
+document.querySelector('#menuOverlay .panel').appendChild(extraMenu);
+document.getElementById('gearMenu').onclick=()=>{
+ details.innerHTML='<h3>انتخاب تجهیزات</h3><p>تجهیزات روی ظاهر و سبک بازی اثر می‌گذارند.</p><button data-gear="کوله‌پشتی">کوله‌پشتی متعادل</button><button data-gear="کفش سرعت">کفش سرعت</button><button data-gear="چراغ قوی">چراغ قوی</button><button data-gear="زره محافظ">زره محافظ</button>';
+ details.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{gear=b.dataset.gear;if(gear==='کفش سرعت')window.playerSpeed=12.5;else if(gear==='کوله‌پشتی')window.playerSpeed=9.2;else if(gear==='زره محافظ')health=Math.min(10,health+1);else if(gear==='چراغ قوی')flashlight.intensity=flashlightOn?125:0;updateHud();saveProgress();toast('تجهیزات تغییر کرد: '+gear);});
+};
+document.getElementById('saveMenu').onclick=()=>{saveProgress();toast('بازی ذخیره شد.');};
+document.getElementById('resetMenu').onclick=()=>{if(confirm('از مرحله اول شروع می‌کنی؟')){currentStage=1;health=10;coins=0;gear='کوله‌پشتی';localStorage.removeItem(savedKey);location.reload();}};
+
+
+
+// بازیابی ذخیره، نقشه کوچک و هوش مصنوعی دشمن
+loadProgress();
+updateHotbar();
+// همیشه اتاق فعال از روی شمارهٔ مرحله بازسازی می‌شود تا مأموریت و اشیای آن درست بازیابی شوند.
+for(const p of pickups){if(p.g.parent)p.g.parent.remove(p.g);}pickups.length=0;
+while(world.children.length)world.remove(world.children[0]);colliders.length=0;
+buildStageRoom();if(!localStorage.getItem(savedKey))player.position.set(0,0,stageHalfDepth-3);else{try{const sv=JSON.parse(localStorage.getItem(savedKey));player.position.set(THREE.MathUtils.clamp(Number(sv.px)||0,-stageHalfWidth+.8,stageHalfWidth-.8),0,THREE.MathUtils.clamp(Number(sv.pz)||stageHalfDepth-3,-stageHalfDepth+.8,stageHalfDepth-.8));}catch(e){player.position.set(0,0,stageHalfDepth-3)}}
+if(questKeyObj)questKeyObj.visible=solved&&!questKey&&(missionType===0||missionType===2);
+if(cabinetOpen&&cabinetDoor)cabinetDoor.rotation.y=1.65;if(secretKeyFound&&secretKeyObj){world.remove(secretKeyObj);secretKeyObj=null;}if(generatorOn&&generatorObj){generatorObj.material.emissive.set(0x2aff86);generatorObj.material.emissiveIntensity=.8;}if(missionType===3){for(let i=0;i<Math.min(missionProgress,switches.length);i++){switches[i].userData.on=true;switches[i].material.color.set(0x54ff8a);}}
+if(cabinetOpen&&!relicTaken&&cabinetDoor){artifactObj=new THREE.Group();artifactObj.position.set(cabinetDoor.position.x,cabinetDoor.position.y+.25,cabinetDoor.position.z+.7);artifactObj.add(new THREE.Mesh(new THREE.OctahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0xffd65e,metalness:.65,emissive:0x9b5c08,emissiveIntensity:.7})));world.add(artifactObj);}
+if(solved){exitDoor.material.color.set(0x286b48);exitLamp.color.set(0x54ff9a);exitLamp.intensity=7;if((missionType===0||missionType===2)&&questKeyObj&&!questKey)questKeyObj.visible=true;}
+// منوی اصلی: ادامه فقط وقتی ذخیره‌ای وجود داشته باشد فعال است.
+const hasSave=!!localStorage.getItem(savedKey);const continueBtn=document.getElementById('continueGame');continueBtn.disabled=!hasSave;
+if(!hasSave){continueBtn.title='هنوز بازی ذخیره‌شده‌ای وجود ندارد';}
+if(sessionStorage.getItem('schoolNewGamePending')==='1'){sessionStorage.removeItem('schoolNewGamePending');startScreen.style.display='none';characterSelect.style.display='flex';bodyNoop();}
+else{startScreen.style.display='flex';characterSelect.style.display='none';const last=localStorage.getItem('schoolLastCharacter');if(last==='girl'||last==='boy')makeCharacter(last);}
+function bodyNoop(){}
+yaw=player.rotation.y+Math.PI;cameraReturn=false;updateHotbar();
+setQuest(!solved?'معمای اتاق را حل کن':missionType===0?(!questKey?'کلید کمد را پیدا کن':!cabinetOpen?'کمد قفل‌شده را باز کن':!relicTaken?'وسیلهٔ داخل کمد را بردار':'به در خروج برو'):missionType===1?`نشان‌های انرژی: ${missionProgress}/۲`:missionType===2?(!questKey?'فیوز را پیدا کن':!generatorOn?'ژنراتور را روشن کن':'به در خروج برو'):`کلیدهای برق: ${missionProgress}/۲`);
+updateStageLabel();
+updateHud();
+window.addEventListener('beforeunload',saveProgress);window.addEventListener('pagehide',saveProgress);window.addEventListener('freeze',saveProgress);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress()});let autosaveClock=0;
+function drawBigMap(){const c=document.getElementById('bigMap'),ctx=c.getContext('2d');ctx.clearRect(0,0,500,500);ctx.fillStyle='#101f2e';ctx.fillRect(0,0,500,500);ctx.strokeStyle='#b8c6d4';ctx.lineWidth=8;ctx.strokeRect(20,20,460,460);const px=250+player.position.x/(stageHalfWidth||6)*205,pz=250+player.position.z/(stageHalfDepth||19)*205;ctx.fillStyle='#5de0a0';ctx.beginPath();ctx.arc(px,pz,11,0,7);ctx.fill();ctx.fillStyle='#ffd36a';ctx.fillRect(230,230,40,40);ctx.fillStyle='#ff6975';ctx.fillRect(238,28,24,14);for(const p of pickups)if(!p.taken){const x=250+p.g.position.x/(stageHalfWidth||6)*205,y=250+p.g.position.z/(stageHalfDepth||19)*205;ctx.fillStyle='#74d9ff';ctx.fillRect(x-7,y-7,14,14)}if(questKeyObj&&questKeyObj.visible&&!questKey){ctx.fillStyle='#ffe05d';ctx.beginPath();ctx.arc(250+questKeyObj.position.x/(stageHalfWidth||6)*205,250+questKeyObj.position.z/(stageHalfDepth||19)*205,8,0,7);ctx.fill()}}
+function drawMiniMap(){
+ const c=document.getElementById('miniMap'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1722';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#8d9baa';ctx.lineWidth=4;ctx.strokeRect(12,12,w-24,h-24);
+ const px= w/2+(player.position.x/(stageHalfWidth||6))*(w*.38);
+ const pz= h/2+(player.position.z/(stageHalfDepth||19))*(h*.38);
+ ctx.fillStyle='#5de0a0';ctx.beginPath();ctx.arc(px,pz,7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#ffd36a';ctx.beginPath();ctx.arc(w/2,h/2,5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#ff5b62';ctx.fillRect(w/2-5,18,10,7);
+ for(const p of pickups)if(!p.taken){const x=w/2+(p.g.position.x/(stageHalfWidth||6))*(w*.38),y=h/2+(p.g.position.z/(stageHalfDepth||19))*(h*.38);ctx.fillStyle='#74d9ff';ctx.fillRect(x-3,y-3,6,6);}
+}
+function damagePlayer(){
+ if(performance.now()-lastDamage<1300)return;lastDamage=performance.now();health=Math.max(0,health-1);updateHud();
+ const flash=document.getElementById('damageFlash');flash.style.opacity='.85';setTimeout(()=>flash.style.opacity='0',140);
+ if(health<=0){health=10;player.position.set(0,0,stageHalfDepth-3);toast('از حال رفتی! به ابتدای اتاق برگشتی.');updateHud();}
+ saveProgress();
+}
+
+const clock=new THREE.Clock(),desiredCam=new THREE.Vector3(),lookAt=new THREE.Vector3(),dir=new THREE.Vector3();
+let stepClock=0;
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);autosaveClock+=dt;if(autosaveClock>4){saveProgress();autosaveClock=0}
+ const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
+ const move=new THREE.Vector3().addScaledVector(forward,-joy.y).addScaledVector(right,joy.x);
+ if(move.lengthSq()>1)move.normalize();
+ const moving=move.lengthSq()>.01;
+ const baseSpeed=window.playerSpeed||9.2;const speed=running?baseSpeed:baseSpeed*.58;
+ const nx=player.position.x+move.x*speed*dt,nz=player.position.z+move.z*speed*dt;
+ if(!collides(nx,player.position.z))player.position.x=THREE.MathUtils.clamp(nx,-stageHalfWidth+.65,stageHalfWidth-.65);
+ if(!collides(player.position.x,nz))player.position.z=THREE.MathUtils.clamp(nz,-stageHalfDepth+.8,stageHalfDepth-.8);
+
+ if(moving){
+  walkTime+=dt*(running?12:8);stepClock+=dt;
+  player.rotation.y=Math.atan2(move.x,move.z);
+  if(characterRig){const swing=Math.sin(walkTime)*(running?.72:.48);characterRig.arms[0].shoulder.rotation.x=swing;characterRig.arms[1].shoulder.rotation.x=-swing;characterRig.arms[0].elbow.rotation.x=-.18+Math.max(0,swing)*.18;characterRig.arms[1].elbow.rotation.x=-.18+Math.max(0,-swing)*.18;characterRig.arms[0].hand.rotation.x=.12;characterRig.arms[1].hand.rotation.x=.12;characterRig.legs[0].hip.rotation.x=-swing;characterRig.legs[1].hip.rotation.x=swing;characterRig.legs[0].knee.rotation.x=Math.max(0,swing)*.75;characterRig.legs[1].knee.rotation.x=Math.max(0,-swing)*.75;characterRig.legs[0].foot.rotation.x=-characterRig.legs[0].knee.rotation.x*.45;characterRig.legs[1].foot.rotation.x=-characterRig.legs[1].knee.rotation.x*.45;characterRig.torso.rotation.z=Math.sin(walkTime*2)*.025;characterRig.head.rotation.z=Math.sin(walkTime)*.025;}
+  if(stepClock>(running?.29:.43)){sound("step");stepClock=0}
+ }else{
+  if(characterRig){for(const a of characterRig.arms)a.shoulder.rotation.x=THREE.MathUtils.lerp(a.shoulder.rotation.x,0,.18);for(const l of characterRig.legs)l.hip.rotation.x=THREE.MathUtils.lerp(l.hip.rotation.x,0,.18);characterRig.torso.rotation.z=THREE.MathUtils.lerp(characterRig.torso.rotation.z,0,.15);characterRig.head.rotation.z=THREE.MathUtils.lerp(characterRig.head.rotation.z,0,.15);}
+ }
+ if(!onGround){vertical-=12*dt;player.position.y+=vertical*dt;
+  if(characterRig){const air=THREE.MathUtils.clamp(vertical*.12,-.65,.65);for(const l of characterRig.legs){l.hip.rotation.x=-.18-air*.35;l.knee.rotation.x=.45+Math.max(0,-air)*.4;l.foot.rotation.x=-.25;}for(const a of characterRig.arms){a.shoulder.rotation.x=-.85;a.elbow.rotation.x=-.35;a.hand.rotation.x=.2;}characterRig.torso.rotation.x=-.08;}
+  if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}}
+ else if(characterRig&&!moving){for(const l of characterRig.legs){l.knee.rotation.x=THREE.MathUtils.lerp(l.knee.rotation.x,0,.2);l.foot.rotation.x=THREE.MathUtils.lerp(l.foot.rotation.x,0,.2)}for(const a of characterRig.arms){a.elbow.rotation.x=THREE.MathUtils.lerp(a.elbow.rotation.x,0,.2);a.hand.rotation.x=THREE.MathUtils.lerp(a.hand.rotation.x,0,.2)}characterRig.torso.rotation.x=THREE.MathUtils.lerp(characterRig.torso.rotation.x,0,.2)}
+
+ for(const p of pickups)if(!p.taken){p.g.rotation.y+=dt*1.2;p.g.position.y=p.baseY+Math.sin(clock.elapsedTime*2+p.g.position.x)*.09}
+  if(window.currentBoss){
+   const b=window.currentBoss;b.rotation.y+=dt*1.1;b.position.x+=(player.position.x-b.position.x)*dt*.16;
+   b.position.z+=(player.position.z-b.position.z)*dt*.16;
+   b.position.y=1.35+Math.sin(clock.elapsedTime*3)*.18;
+   if(player.position.distanceTo(b.position)<2.2)damagePlayer();
+  }
+  if(enemy){
+   enemy.position.x+=(player.position.x-enemy.position.x)*dt*enemy.userData.speed*.22;
+   enemy.position.z+=(player.position.z-enemy.position.z)*dt*enemy.userData.speed*.22;
+   enemy.rotation.y=Math.atan2(player.position.x-enemy.position.x,player.position.z-enemy.position.z);
+   if(player.position.distanceTo(enemy.position)<1.5)damagePlayer();
+  }
+  drawMiniMap();
+
+ let near='none',label='';
+ if(!solved&&player.position.distanceTo(puzzlePos)<2.8){near='puzzle';label='حل معما'}
+ else if(secretKeyObj&&!secretKeyFound&&player.position.distanceTo(secretKeyObj.position)<2.0){near='secretKey';label='برداشتن کلید مخفی'}
+ else if(questKeyObj&&questKeyObj.visible&&!questKey&&player.position.distanceTo(questKeyObj.position)<2.2){near='pickup';label=missionType===2?'برداشتن فیوز':'برداشتن کلید کمد'}
+ else if(!relicTaken&&artifactObj&&player.position.distanceTo(artifactObj.position)<2.2){near='artifact';label='برداشتن وسیله'}
+ else if(missionType===2&&generatorObj&&!generatorOn&&player.position.distanceTo(generatorObj.position)<2.7){near='generator';label='روشن‌کردن ژنراتور'}
+ else if(missionType===3&&switches.some(sw=>!sw.userData.on&&player.position.distanceTo(sw.position)<2.2)){interactionSwitch=switches.find(sw=>!sw.userData.on&&player.position.distanceTo(sw.position)<2.2);near='switch';label='فعال‌کردن کلید برق'}
+ else if(missionType===0&&cabinetDoor&&player.position.distanceTo(cabinetDoor.position)<2.6&&!cabinetOpen){near='cabinet';label='بازکردن کمد'}
+ else if(pickups.some(p=>!p.taken&&p.g.position.distanceTo(player.position)<2.1)){near='pickup';label='برداشتن وسیله'}
+ else if(player.position.z<stageExitZ+5){near='exit';label='بازکردن در'}
+ interactionMode=near;const ib=document.getElementById('interact');ib.style.display=near==='none'?'none':'block';ib.textContent=label||'تعامل';
+ if(near!=='none')hint(label+' — دکمهٔ پایین صفحه را بزن.');else hint('با جوی‌استیک حرکت کن؛ دوربین پس از رهاکردن انگشت پشت سرت قرار می‌گیرد.');
+
+ if(cameraReturn){const targetYaw=player.rotation.y+Math.PI;let delta=((targetYaw-yaw+Math.PI*3)%(Math.PI*2))-Math.PI;yaw+=delta*Math.min(1,dt*5);pitch=THREE.MathUtils.lerp(pitch,0,Math.min(1,dt*5));if(Math.abs(delta)<.025&&Math.abs(pitch)<.025){yaw=targetYaw;pitch=0;cameraReturn=false}}
+ if(thirdPerson){
+  desiredCam.set(player.position.x+Math.sin(yaw)*4.6,player.position.y+3,player.position.z+Math.cos(yaw)*4.6);
+  lookAt.set(player.position.x,player.position.y+1.35,player.position.z);
+ }else{
+  desiredCam.set(player.position.x,player.position.y+1.72,player.position.z);
+  lookAt.set(desiredCam.x+Math.sin(yaw)*Math.cos(pitch),desiredCam.y+Math.sin(pitch),desiredCam.z-Math.cos(yaw)*Math.cos(pitch));
+ }
+ // برخورد دوربین با دیوار و مبلمان: دوربین پشت سطح هندسی نگه داشته می‌شود.
+ if(thirdPerson){const rayDir=new THREE.Vector3().subVectors(desiredCam,lookAt);const fullDist=rayDir.length();rayDir.normalize();const ray=new THREE.Raycaster(lookAt.clone(),rayDir,.18,fullDist);const hits=ray.intersectObjects(world.children,true).filter(h=>h.object.visible);if(hits.length){const safe=Math.max(.24,hits[0].distance-.32);desiredCam.copy(lookAt).addScaledVector(rayDir,safe)}}
+ camera.position.lerp(desiredCam,1-Math.pow(.001,dt));
+ camera.lookAt(lookAt);
+ camera.getWorldDirection(dir);flashlight.position.copy(camera.position);flashlightTarget.position.copy(camera.position).addScaledVector(dir,10);
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
